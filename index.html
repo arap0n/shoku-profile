@@ -141,8 +141,6 @@ h1 {
   background: var(--sheet);
 }
 .sheet-wrap img { display: block; width: 100%; height: auto; }
-.sheet-wrap.zoom { place-items: start; }
-.sheet-wrap.zoom img { width: 1000px; max-width: none; }
 .sheet-wait { margin: 0; padding: 40px 16px; font-weight: 700; color: var(--on-sheet); }
 details.text {
   padding: 10px 16px;
@@ -281,7 +279,6 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
         <button type="button" class="btn primary" id="btn-save" hidden>画像を保存</button>
         <button type="button" class="btn" id="btn-copy" hidden>テキストをコピー</button>
         <button type="button" class="btn" id="btn-rewrite" hidden>書き直す</button>
-        <button type="button" class="btn quiet" id="btn-zoom" aria-pressed="false">大きく見る</button>
         <button type="button" class="btn quiet" id="btn-sample" hidden>見本を見る</button>
       </div>
       <p class="status" id="status" role="status" aria-live="polite"></p>
@@ -945,11 +942,6 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
   $('btn-mine').addEventListener('click', function () { mode = 'mine'; refreshCard(); });
   $('btn-sample').addEventListener('click', function () { mode = 'sample'; refreshCard(); });
   $('btn-done').addEventListener('click', function () { mode = 'mine'; setView('card'); });
-  $('btn-zoom').addEventListener('click', function () {
-    var on = $('sheet-wrap').classList.toggle('zoom');
-    $('btn-zoom').setAttribute('aria-pressed', String(on));
-    $('btn-zoom').textContent = on ? 'もとの大きさ' : '大きく見る';
-  });
   $('form').addEventListener('submit', function (e) { e.preventDefault(); });
   $('btn-clear').addEventListener('click', function () { askClear(true); });
   $('btn-clear-no').addEventListener('click', function () { askClear(false); });
