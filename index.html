@@ -259,6 +259,10 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
 .credit { font-size: .875rem; color: var(--muted); }
 .credit p { margin: 0; }
 .credit a { color: inherit; text-underline-offset: 3px; }
+.photo-row { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+.photo-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.thumb { flex: none; width: 93px; height: 128px; margin: 0; border: 3px solid var(--line); border-radius: 12px; background: var(--chip); object-fit: cover; }
+.thumb.empty { display: grid; place-items: center; font-size: .8125rem; font-weight: 700; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -319,6 +323,7 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
   'use strict';
 
   var STORE_KEY = 'shoku-profile-v1';
+  var PHOTO_KEY = 'shoku-profile-photo-v1';
   var TITLE = '食のプロフィール帳';
   var SAMPLE_DATE = '2026.8.31';
 
@@ -413,22 +418,34 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
   };
 
   // ---------- 状態 ----------
-  function blank() { return { v: {}, p: {} }; }
+  function blank() { return { v: {}, p: {}, photo: '' }; }
   function load() {
+    var s = blank();
     try {
       var raw = localStorage.getItem(STORE_KEY);
-      if (!raw) return blank();
-      var o = JSON.parse(raw);
-      return {
-        v: (o && o.v && typeof o.v === 'object') ? o.v : {},
-        p: (o && o.p && typeof o.p === 'object') ? o.p : {}
-      };
-    } catch (e) { return blank(); }
+      if (raw) {
+        var o = JSON.parse(raw);
+        if (o && o.v && typeof o.v === 'object') s.v = o.v;
+        if (o && o.p && typeof o.p === 'object') s.p = o.p;
+      }
+    } catch (e) { /* 読めなければ空で始める */ }
+    try {
+      var ph = localStorage.getItem(PHOTO_KEY);
+      if (typeof ph === 'string' && ph.indexOf('data:image/') === 0) s.photo = ph;
+    } catch (e) { /* 写真なしで始める */ }
+    return s;
   }
   var saveTimer = 0;
   function saveNow() {
     clearTimeout(saveTimer);
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* 保存できなくても動く */ }
+    try { localStorage.setItem(STORE_KEY, JSON.stringify({ v: state.v, p: state.p })); } catch (e) { /* 保存できなくても動く */ }
+  }
+  // 写真は回答と別に保存する。容量が足りず保存できなくても、回答の保存は巻きこまない。
+  function savePhoto() {
+    try {
+      if (state.photo) localStorage.setItem(PHOTO_KEY, state.photo); else localStorage.removeItem(PHOTO_KEY);
+      return true;
+    } catch (e) { return false; }
   }
   function save() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 300); }
 
@@ -455,7 +472,7 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
     });
     return [n, total];
   }
-  function isEmpty(d) { return counts(d)[0] === 0; }
+  function isEmpty(d) { return counts(d)[0] === 0 && !d.photo; }
 
   function toText(d) {
     var L = ['食のプロフィール帳'];
@@ -510,6 +527,40 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
   // 上下に同じ高さの帯を残し、中身は中央の台紙に収める（リール動画と同じ考え方）。
   // 帯は、全画面表示で重なるカメラ部分（幅 1080 換算で下端が約 132px）とホームバーを避ける高さ。
   var BAND = 160, SHEET_X = 40, SHEET_PAD = 24;
+
+  // 帳面の写真欄（白いふちを含む）。保存する写真は、ふちの内側（124×170）の 3 倍。
+  var PHOTO_BOX_W = 140, PHOTO_BOX_H = 186, PHOTO_W = 372, PHOTO_H = 510;
+  // 写真は描く前に Image として読みこんでおく。
+  var photoImgs = {};
+  function readyPhoto(d) {
+    var data = d.photo;
+    if (!data || photoImgs[data]) return Promise.resolve();
+    return new Promise(function (res) {
+      var im = new Image();
+      im.onload = function () { photoImgs = {}; photoImgs[data] = im; res(); };
+      im.onerror = function () { res(); };
+      im.src = data;
+    });
+  }
+  // えらんだ写真のまん中を、写真欄と同じ縦横比に切りぬいて小さくする。
+  function shrinkPhoto(file) {
+    return new Promise(function (res, rej) {
+      var url = URL.createObjectURL(file), im = new Image();
+      im.onload = function () {
+        try {
+          if (!im.naturalWidth || !im.naturalHeight) throw new Error('empty');
+          var c = document.createElement('canvas'); c.width = PHOTO_W; c.height = PHOTO_H;
+          var s = Math.max(PHOTO_W / im.naturalWidth, PHOTO_H / im.naturalHeight);
+          var w = im.naturalWidth * s, h = im.naturalHeight * s;
+          var g = c.getContext('2d'); g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, PHOTO_W, PHOTO_H);
+          g.drawImage(im, (PHOTO_W - w) / 2, (PHOTO_H - h) / 2, w, h);
+          res(c.toDataURL('image/jpeg', 0.86));
+        } catch (e) { rej(e); } finally { URL.revokeObjectURL(url); }
+      };
+      im.onerror = function () { URL.revokeObjectURL(url); rej(new Error('load')); };
+      im.src = url;
+    });
+  }
 
   function rr(ctx, x, y, w, h, r) {
     ctx.beginPath();
@@ -730,20 +781,35 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
     ctx.save(); ctx.translate(x0, y0); ctx.scale(k, k);
     // 題字
     shrink(ctx, TITLE, 620, 62, 40, F.display);
-    ctx.lineJoin = 'round'; ctx.lineWidth = 11; ctx.strokeStyle = '#FFFFFF'; ctx.strokeText(TITLE, PADX + 8, 70);
-    ctx.fillStyle = C.tomato; ctx.fillText(TITLE, PADX + 8, 70);
-    drawOnigiri(ctx, W - 196, 46, 0.7);
-    drawEgg(ctx, W - 92, 50, 0.7);
+    ctx.lineJoin = 'round'; ctx.lineWidth = 11; ctx.strokeStyle = '#FFFFFF'; ctx.strokeText(TITLE, PADX + 8, 78);
+    ctx.fillStyle = C.tomato; ctx.fillText(TITLE, PADX + 8, 78);
+    drawOnigiri(ctx, 706, 54, 0.7);
+    drawEgg(ctx, 806, 58, 0.7);
+    // 写真（履歴書の写真欄と同じ右上、たて長）。写真が無ければおにぎりの絵。
+    var px = W - PADX - PHOTO_BOX_W, py = 14;
+    rr(ctx, px, py, PHOTO_BOX_W, PHOTO_BOX_H, 16); ctx.fillStyle = '#FFFFFF'; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = C.sheetEdge; ctx.stroke();
+    var fx = px + 8, fy = py + 8, fw = PHOTO_BOX_W - 16, fh = PHOTO_BOX_H - 16;
+    ctx.save(); rr(ctx, fx, fy, fw, fh, 9); ctx.clip();
+    var photo = d.photo ? photoImgs[d.photo] : null;
+    if (photo) {
+      ctx.drawImage(photo, fx, fy, fw, fh);
+    } else {
+      ctx.fillStyle = '#FFE9A6'; ctx.fillRect(fx, fy, fw, fh);
+      drawOnigiri(ctx, fx + fw / 2, fy + fh / 2 + 4, 0.95);
+    }
+    ctx.restore();
     // なまえと日付
-    rr(ctx, PADX, 92, CW, 56, 28); ctx.fillStyle = C.paper; ctx.fill();
-    ctx.font = F.body(20, 700); ctx.fillStyle = C.label; ctx.fillText('おなまえ', PADX + 26, 128);
-    drawLine(ctx, val(d, 'name'), PADX + 122, 133, 520, 38, 24);
+    var nw = CW - PHOTO_BOX_W - 16;
+    rr(ctx, PADX, 114, nw, 60, 30); ctx.fillStyle = C.paper; ctx.fill();
+    ctx.font = F.body(20, 700); ctx.fillStyle = C.label; ctx.fillText('おなまえ', PADX + 26, 152);
+    drawLine(ctx, val(d, 'name'), PADX + 122, 157, nw - 122 - 250, 38, 24);
     ctx.textAlign = 'right';
-    ctx.font = F.ink(24); ctx.fillStyle = C.ink; ctx.fillText(dateStr, W - PADX - 26, 129);
+    ctx.font = F.ink(24); ctx.fillStyle = C.ink; ctx.fillText(dateStr, PADX + nw - 26, 153);
     var dw = ctx.measureText(dateStr).width;
-    ctx.font = F.body(18, 700); ctx.fillStyle = C.label; ctx.fillText('かいた日', W - PADX - 26 - dw - 12, 128);
+    ctx.font = F.body(18, 700); ctx.fillStyle = C.label; ctx.fillText('かいた日', PADX + nw - 26 - dw - 12, 152);
     ctx.textAlign = 'left';
-    var y = 160;
+    var y = 212;
     SECTIONS.forEach(function (s) { y = drawSection(ctx, d, s, y); });
     ctx.restore();
     return y - 8;
@@ -836,11 +902,43 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
     return el('div', { class: 'field' + (wide ? ' wide' : '') },
       el('label', { for: 'f-' + key, text: label }), textInput(key, max, placeholder));
   }
+  function photoSection() {
+    var thumb = el('img', { class: 'thumb', id: 'photo-thumb', alt: 'えらんだ写真' });
+    var empty = el('p', { class: 'thumb empty', id: 'photo-empty', text: '写真なし' });
+    var file = el('input', { type: 'file', id: 'f-photo', accept: 'image/*', hidden: '' });
+    var pick = el('button', { type: 'button', class: 'btn', id: 'btn-photo' });
+    var drop = el('button', { type: 'button', class: 'btn quiet', id: 'btn-photo-clear', text: '写真をはずす' });
+    var msg = el('p', { class: 'hint', id: 'photo-msg', role: 'status' });
+    function show() {
+      var has = !!state.photo;
+      thumb.hidden = !has; empty.hidden = has; drop.hidden = !has;
+      if (has) thumb.src = state.photo; else thumb.removeAttribute('src');
+      pick.textContent = has ? '写真をかえる' : '写真をえらぶ';
+    }
+    pick.addEventListener('click', function () { file.click(); });
+    drop.addEventListener('click', function () { state.photo = ''; savePhoto(); msg.textContent = ''; show(); });
+    file.addEventListener('change', function () {
+      var f = file.files && file.files[0];
+      file.value = '';
+      if (!f) return;
+      msg.textContent = '写真を読みこんでいます…';
+      shrinkPhoto(f).then(function (data) {
+        state.photo = data;
+        msg.textContent = savePhoto() ? '' : '写真をこの端末に保存できませんでした。ページを閉じると写真は消えます。';
+        show();
+      }, function () { msg.textContent = 'この写真は読みこめませんでした。別の写真をえらんでください。'; });
+    });
+    show();
+    return el('section', { class: 'sec' }, el('h2', { text: '写真' }),
+      el('p', { class: 'hint', text: 'なくてもOK。帳面の右上に入ります。写真のまん中を、たて長に切りぬきます。' }),
+      el('div', { class: 'photo-row' }, thumb, empty, el('div', { class: 'photo-btns' }, pick, drop)), file, msg);
+  }
   function buildForm() {
     var form = $('form');
     form.textContent = '';
     form.append(el('section', { class: 'sec' }, el('h2', { text: 'おなまえ' }),
       el('div', { class: 'grid' }, el('div', { class: 'field' }, textInput('name', 12, '', 'おなまえ')))));
+    form.append(photoSection());
     SECTIONS.forEach(function (s) {
       var grid = el('div', { class: 'grid' + (s.cols === 2 ? ' two' : '') });
       if (s.kind === 'cells') s.items.forEach(function (it) {
@@ -889,7 +987,7 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
   function render(d, dateStr) {
     var seq = ++renderSeq;
     var img = $('sheet'), wait = $('sheet-wait');
-    loadFonts(d, dateStr).then(function () {
+    Promise.all([loadFonts(d, dateStr), readyPhoto(d)]).then(function () {
       if (seq !== renderSeq) return;
       var url = '';
       try { url = renderCard(d, dateStr).toDataURL('image/png'); } catch (e) { url = ''; }
@@ -954,7 +1052,7 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
   $('btn-clear').addEventListener('click', function () { askClear(true); });
   $('btn-clear-no').addEventListener('click', function () { askClear(false); });
   $('btn-clear-yes').addEventListener('click', function () {
-    state = blank(); saveNow(); buildForm(); askClear(false); window.scrollTo(0, 0);
+    state = blank(); saveNow(); savePhoto(); buildForm(); askClear(false); window.scrollTo(0, 0);
   });
 
   $('btn-save').addEventListener('click', function () {
