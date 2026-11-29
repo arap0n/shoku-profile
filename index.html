@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>食のプロフィール帳</title>
-<meta name="description" content="好きな食べものを書きこむと、1 枚の帳面になります。">
+<meta name="description" content="好きな食べものを書きこむと、1 枚のプロフィールになります。">
 <meta name="robots" content="noindex">
 <meta name="color-scheme" content="only light">
 <meta property="og:type" content="website">
 <meta property="og:title" content="食のプロフィール帳">
-<meta property="og:description" content="好きな食べものを書きこむと、1 枚の帳面になります。できた画像を友だちに送って、見せ合いっこしよう！">
+<meta property="og:description" content="好きな食べものを書きこむと、1 枚のプロフィールになります。できた画像を友だちに送って、見せ合いっこしよう！">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&amp;family=Zen+Maru+Gothic:wght@500;700;900&amp;display=swap">
@@ -270,19 +270,19 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
 <div class="app">
   <header class="top">
     <h1>食のプロフィール帳</h1>
-    <p class="lead">好きな食べものを書きこむと、1 枚の帳面になります。できた画像を友だちに送って、見せ合いっこしよう！</p>
+    <p class="lead">好きな食べものを書きこむと、1 枚のプロフィールになります。できた画像を友だちに送って、見せ合いっこしよう！</p>
     <div class="tabs" role="tablist" aria-label="画面の切り替え">
-      <button type="button" role="tab" id="tab-card" aria-controls="view-card" aria-selected="true">帳面</button>
+      <button type="button" role="tab" id="tab-card" aria-controls="view-card" aria-selected="true">プロフィール</button>
       <button type="button" role="tab" id="tab-edit" aria-controls="view-edit" aria-selected="false" tabindex="-1">書く</button>
     </div>
   </header>
 
   <main>
     <section class="view" id="view-card" role="tabpanel" aria-labelledby="tab-card">
-      <p class="note" id="card-note">見本です。パパスが書いた帳面。</p>
+      <p class="note" id="card-note">見本です。パパスが書いたプロフィール。</p>
       <div class="actions">
         <button type="button" class="btn primary" id="btn-write">自分のを書く</button>
-        <button type="button" class="btn" id="btn-mine" hidden>自分の帳面にもどる</button>
+        <button type="button" class="btn" id="btn-mine" hidden>自分のプロフィールにもどる</button>
         <button type="button" class="btn primary" id="btn-save" hidden>画像を保存</button>
         <button type="button" class="btn" id="btn-copy" hidden>テキストをコピー</button>
         <button type="button" class="btn" id="btn-rewrite" hidden>書き直す</button>
@@ -290,7 +290,7 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
       </div>
       <p class="status" id="status" role="status" aria-live="polite"></p>
       <div class="sheet-wrap" id="sheet-wrap">
-        <p class="sheet-wait" id="sheet-wait">帳面をかいています…</p>
+        <p class="sheet-wait" id="sheet-wait">プロフィールを作っています…</p>
         <img id="sheet" alt="" hidden>
       </div>
       <details class="text" id="text-box">
@@ -308,7 +308,7 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
         <button type="button" class="btn" id="btn-clear-no" hidden>やめる</button>
       </div>
       <div class="bar">
-        <button type="button" class="btn primary" id="btn-done">帳面にする</button>
+        <button type="button" class="btn primary" id="btn-done">プロフィールにする</button>
       </div>
     </section>
   </main>
@@ -948,7 +948,7 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
     });
     show();
     return el('section', { class: 'sec' }, el('h2', { text: '写真' }),
-      el('p', { class: 'hint', text: 'なくてもOK。帳面の右上に入ります。写真のまん中を、たて長に切りぬきます。' }),
+      el('p', { class: 'hint', text: 'なくてもOK。プロフィールの右上に入ります。写真のまん中を、たて長に切りぬきます。' }),
       el('div', { class: 'photo-row' }, thumb, empty, el('div', { class: 'photo-btns' }, pick, drop)), file, msg);
   }
   function buildForm() {
@@ -1009,7 +1009,7 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
       if (seq !== renderSeq) return;
       var url = '';
       try { url = renderCard(d, dateStr).toDataURL('image/png'); } catch (e) { url = ''; }
-      if (!url) { wait.textContent = '帳面をかけませんでした。下の「テキストで読む」を使ってください。'; wait.hidden = false; img.hidden = true; return; }
+      if (!url) { wait.textContent = 'プロフィールを作れませんでした。下の「テキストで読む」を使ってください。'; wait.hidden = false; img.hidden = true; return; }
       currentBlob = dataUrlToBlob(url);
       img.src = url;
       img.alt = (val(d, 'name') || 'わたし') + 'の食のプロフィール帳。内容は「テキストで読む」と同じです。';
@@ -1021,8 +1021,8 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
     if (mode === 'mine' && isEmpty(state)) mode = 'sample';
     var sample = mode === 'sample', d = sample ? SAMPLE : state;
     $('card-note').textContent = sample
-      ? '見本です。パパスが書いた帳面。'
-      : 'あなたの帳面です。画像を長押し（パソコンは右クリック）しても保存できます。';
+      ? '見本です。パパスが書いたプロフィール。'
+      : 'あなたのプロフィールです。画像を長押し（パソコンは右クリック）しても保存できます。';
     $('btn-write').hidden = !sample;
     $('btn-write').textContent = isEmpty(state) ? '自分のを書く' : 'つづきを書く';
     $('btn-mine').hidden = !(sample && !isEmpty(state));
