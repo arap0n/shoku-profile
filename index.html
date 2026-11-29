@@ -344,7 +344,7 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
 
   // 項目の定義。記入欄・帳面・テキスト出力はすべてここから作る。
   var SECTIONS = [
-    { id: 'top3', title: 'なんでもTOP3', kind: 'ranks', cols: 2, groups: [
+    { id: 'top3', title: 'なんでもTOP3', kind: 'ranks', cols: 4, groups: [
       { id: 'yasai', label: '好きな野菜' },
       { id: 'kudamono', label: '好きな果物' },
       { id: 'miso', label: '好きな味噌汁の具' },
@@ -502,11 +502,13 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
   }
 
   // ---------- 帳面を canvas にかく ----------
-  var W = 1200, PADL = 128, PADR = 56, CW = W - PADL - PADR, TAU = Math.PI * 2;
+  // スマホの全画面（縦横比 約 9:19）に 1 枚で収まる形をねらう。幅 1080、回答 34px。
+  var W = 1080, PADX = 28, CW = W - PADX * 2, TAU = Math.PI * 2;
+  var ANS = 34, LBL = 21;
   var C = {
     mint: '#CDEEDB', dot: '#DDF5E7', paper: '#FFFFFF', tomato: '#E0452B', yolk: '#FFD23F',
-    ink: '#1F3A63', label: '#4A6156', faint: '#B4CCBF', opt: '#7C9186', leaf: '#1F7A4D',
-    hole: '#EEF8F1', holeEdge: '#A6D3BA', title: '#24332C', onMedal: '#3A2A00'
+    ink: '#1F3A63', label: '#3F564B', faint: '#B4CCBF', opt: '#7C9186',
+    title: '#24332C', onMedal: '#3A2A00'
   };
   var MEDAL = ['#FFD23F', '#D5DEE0', '#F2B88F'];
   var F = {
@@ -514,8 +516,8 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
     body: function (s, w) { return (w || 700) + ' ' + s + 'px "Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif'; },
     ink: function (s) { return '700 ' + s + 'px "Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif'; }
   };
-  var ROW = { cells: 84, choices: 84, ranks: 184, pairs: 104 };
-  var ROWGAP = { cells: 8, choices: 8, ranks: 16, pairs: 8 };
+  var ROW = { cells: 68, choices: 68, ranks: 164, pairs: 50 };
+  var ROWGAP = { cells: 4, choices: 4, ranks: 10, pairs: 4 };
 
   function rr(ctx, x, y, w, h, r) {
     ctx.beginPath();
@@ -544,7 +546,7 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
     return a.join('') + '…';
   }
   function drawLabel(ctx, text, x, base, maxW) {
-    shrink(ctx, text, maxW, 20, 14, function (s) { return F.body(s, 700); });
+    shrink(ctx, text, maxW, LBL, 14, function (s) { return F.body(s, 700); });
     ctx.fillStyle = C.label; ctx.fillText(text, x, base);
   }
   // 1 行。入らなければ字を小さくし、それでも入らなければ末尾を省く。
@@ -553,17 +555,29 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
     shrink(ctx, text, maxW, size, min, F.ink);
     ctx.fillStyle = C.ink; ctx.fillText(clip(ctx, text, maxW), x, base);
   }
+  // 小さめの字で 2 行に分ける。2 行目も入らなければ末尾を省く。
+  function twoLines(ctx, text, x, maxW, size, base1, base2) {
+    ctx.font = F.ink(size);
+    var chars = Array.from(text), a = '', i = 0;
+    while (i < chars.length && ctx.measureText(a + chars[i]).width <= maxW) { a += chars[i]; i++; }
+    ctx.fillText(a, x, base1);
+    ctx.fillText(clip(ctx, chars.slice(i).join(''), maxW), x, base2);
+  }
   // セルの答え。長いときは 2 行に分ける。
   function drawAnswer(ctx, text, x, top, maxW) {
     if (!text) return;
-    shrink(ctx, text, maxW, 30, 22, F.ink);
+    shrink(ctx, text, maxW, ANS, 24, F.ink);
     ctx.fillStyle = C.ink;
-    if (ctx.measureText(text).width <= maxW) { ctx.fillText(text, x, top + 64); return; }
-    ctx.font = F.ink(20);
-    var chars = Array.from(text), a = '', i = 0;
-    while (i < chars.length && ctx.measureText(a + chars[i]).width <= maxW) { a += chars[i]; i++; }
-    ctx.fillText(a, x, top + 46);
-    ctx.fillText(clip(ctx, chars.slice(i).join(''), maxW), x, top + 70);
+    if (ctx.measureText(text).width <= maxW) { ctx.fillText(text, x, top + 56); return; }
+    twoLines(ctx, text, x, maxW, 19, top + 39, top + 59);
+  }
+  // 順位の答え。長いときは 2 行に分ける。
+  function drawRankText(ctx, text, x, ly, maxW) {
+    if (!text) return;
+    shrink(ctx, text, maxW, ANS, 22, F.ink);
+    ctx.fillStyle = C.ink;
+    if (ctx.measureText(text).width <= maxW) { ctx.fillText(text, x, ly + 34); return; }
+    twoLines(ctx, text, x, maxW, 17, ly + 17, ly + 36);
   }
   function place(list, cols) {
     var col = 0, row = 0, out = [];
@@ -578,32 +592,32 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
   }
 
   function drawCell(ctx, d, it, x, y, w) {
-    drawLabel(ctx, it.label, x, y + 22, w);
-    drawAnswer(ctx, val(d, it.id), x + 4, y, w - 8);
-    dotted(ctx, x, x + w, y + 78);
+    drawLabel(ctx, it.label, x, y + 19, w);
+    drawAnswer(ctx, val(d, it.id), x + 2, y, w - 4);
+    dotted(ctx, x, x + w, y + 63);
   }
   function drawRanks(ctx, d, g, x, y, w) {
     var cat = g.category ? val(d, g.id + '_cat') : '';
     if (cat) {
       var cx = x;
-      ctx.font = F.body(20, 700); ctx.fillStyle = C.label; ctx.fillText('個人的「', cx, y + 22); cx += ctx.measureText('個人的「').width;
-      shrink(ctx, cat, w - 190, 22, 15, F.ink);
-      ctx.fillStyle = C.ink; ctx.fillText(cat, cx, y + 22); cx += ctx.measureText(cat).width;
-      ctx.font = F.body(20, 700); ctx.fillStyle = C.label; ctx.fillText('」TOP3', cx, y + 22);
+      ctx.font = F.body(LBL, 700); ctx.fillStyle = C.label; ctx.fillText('個人的「', cx, y + 20); cx += ctx.measureText('個人的「').width;
+      shrink(ctx, cat, w - 180, 23, 15, F.ink);
+      ctx.fillStyle = C.ink; ctx.fillText(cat, cx, y + 20); cx += ctx.measureText(cat).width;
+      ctx.font = F.body(LBL, 700); ctx.fillStyle = C.label; ctx.fillText('」TOP3', cx, y + 20);
     } else {
-      drawLabel(ctx, g.label, x, y + 22, w);
+      drawLabel(ctx, g.label, x, y + 20, w);
     }
     for (var i = 0; i < 3; i++) {
-      var ly = y + 34 + i * 50;
-      ctx.beginPath(); ctx.arc(x + 20, ly + 24, 18, 0, TAU); ctx.fillStyle = MEDAL[i]; ctx.fill();
-      ctx.font = F.body(20, 900); ctx.fillStyle = C.onMedal; ctx.textAlign = 'center';
-      ctx.fillText(String(i + 1), x + 20, ly + 31); ctx.textAlign = 'left';
-      drawLine(ctx, val(d, g.id + (i + 1)), x + 50, ly + 35, w - 54, 30, 18);
-      dotted(ctx, x + 50, x + w, ly + 46);
+      var ly = y + 28 + i * 45;
+      ctx.beginPath(); ctx.arc(x + 17, ly + 23, 16, 0, TAU); ctx.fillStyle = MEDAL[i]; ctx.fill();
+      ctx.font = F.body(18, 900); ctx.fillStyle = C.onMedal; ctx.textAlign = 'center';
+      ctx.fillText(String(i + 1), x + 17, ly + 29); ctx.textAlign = 'left';
+      drawRankText(ctx, val(d, g.id + (i + 1)), x + 42, ly, w - 44);
+      dotted(ctx, x + 42, x + w, ly + 42);
     }
   }
   function drawChoice(ctx, d, it, x, y, w) {
-    drawLabel(ctx, it.label, x, y + 22, w);
+    drawLabel(ctx, it.label, x, y + 19, w);
     var ps = picks(d, it), note = val(d, it.id + '_note');
     function measure(s) {
       ctx.font = F.body(s, 700);
@@ -613,9 +627,9 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
       if (note) { ctx.font = F.ink(s); t += ctx.measureText('→' + note).width + s * 0.8; }
       return { ws: ws, gap: gap, t: t };
     }
-    var s = 25, m = measure(s);
-    while (m.t > w - 16 && s > 13) { s -= 1; m = measure(s); }
-    var cx = x + 10, base = y + 62;
+    var s = 27, m = measure(s);
+    while (m.t > w - 14 && s > 13) { s -= 1; m = measure(s); }
+    var cx = x + 9, base = y + 55;
     it.options.forEach(function (o, i) {
       var on = ps.indexOf(o) !== -1;
       ctx.font = F.body(s, 700); ctx.fillStyle = on ? C.ink : C.opt; ctx.fillText(o, cx, base);
@@ -639,13 +653,25 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
       ctx.font = F.ink(s); ctx.fillStyle = C.ink; ctx.fillText('→' + note, cx, base);
     }
   }
+  // 苦手：名前のあとに理由をかっこで続ける。
   function drawPair(ctx, d, s, i, x, y, w) {
-    ctx.font = F.body(20, 900); ctx.fillStyle = C.opt; ctx.fillText(i + '.', x, y + 37);
-    drawLine(ctx, val(d, s.id + i), x + 34, y + 38, w - 38, 30, 18);
-    dotted(ctx, x + 34, x + w, y + 50);
-    ctx.font = F.body(17, 700); ctx.fillStyle = C.label; ctx.fillText('理由', x + 34, y + 85);
-    drawLine(ctx, val(d, s.id + i + '_r'), x + 82, y + 86, w - 86, 23, 15);
-    dotted(ctx, x + 82, x + w, y + 96);
+    ctx.font = F.body(18, 900); ctx.fillStyle = C.opt; ctx.fillText(i + '.', x, y + 35);
+    var name = val(d, s.id + i), reason = val(d, s.id + i + '_r');
+    var nx = x + 30, avail = w - 30;
+    ctx.fillStyle = C.ink;
+    if (name) {
+      var nameMax = reason ? avail * 0.52 : avail;
+      shrink(ctx, name, nameMax, ANS, 20, F.ink);
+      var t = clip(ctx, name, nameMax);
+      ctx.fillText(t, nx, y + 36);
+      nx += ctx.measureText(t).width + 4;
+    }
+    if (reason) {
+      var r = '（' + reason + '）', rMax = x + w - nx;
+      shrink(ctx, r, rMax, 22, 15, F.ink);
+      ctx.fillText(clip(ctx, r, rMax), nx, y + 35);
+    }
+    dotted(ctx, x + 30, x + w, y + 45);
   }
   function sectionList(s) {
     if (s.kind === 'ranks') return s.groups;
@@ -653,17 +679,17 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
     return s.items;
   }
   function drawSection(ctx, d, s, y) {
-    var PAD = 30, innerW = CW - PAD * 2, x0 = PADL + PAD, gap = 24;
+    var PAD = 22, innerW = CW - PAD * 2, x0 = PADX + PAD, gap = 18;
     var pl = place(sectionList(s), s.cols);
     var rh = ROW[s.kind], rg = ROWGAP[s.kind];
     var bodyH = pl.rows * rh + (pl.rows - 1) * rg;
-    var top = y + 24, panelH = 46 + bodyH + PAD - 4;
-    rr(ctx, PADL, top, CW, panelH, 30); ctx.fillStyle = C.paper; ctx.fill();
-    ctx.font = F.body(27, 900);
+    var top = y + 18, panelH = 30 + bodyH + 14;
+    rr(ctx, PADX, top, CW, panelH, 24); ctx.fillStyle = C.paper; ctx.fill();
+    ctx.font = F.body(23, 900);
     var tw = ctx.measureText(s.title).width;
-    rr(ctx, PADL + 22, y, tw + 56, 50, 25); ctx.fillStyle = C.tomato; ctx.fill();
-    ctx.fillStyle = '#FFFFFF'; ctx.fillText(s.title, PADL + 50, y + 35);
-    var by = top + 46, colW = (innerW - (s.cols - 1) * gap) / s.cols;
+    rr(ctx, PADX + 16, y, tw + 40, 38, 19); ctx.fillStyle = C.tomato; ctx.fill();
+    ctx.fillStyle = '#FFFFFF'; ctx.fillText(s.title, PADX + 36, y + 27);
+    var by = top + 30, colW = (innerW - (s.cols - 1) * gap) / s.cols;
     pl.out.forEach(function (p) {
       var x = x0 + p.col * (colW + gap), yy = by + p.row * (rh + rg), w = p.span * colW + (p.span - 1) * gap;
       if (s.kind === 'cells') drawCell(ctx, d, p.it, x, yy, w);
@@ -671,10 +697,10 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
       else if (s.kind === 'choices') drawChoice(ctx, d, p.it, x, yy, w);
       else drawPair(ctx, d, s, p.it.i, x, yy, w);
     });
-    return top + panelH + 26;
+    return top + panelH + 10;
   }
-  function drawOnigiri(ctx, cx, cy) {
-    ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.1);
+  function drawOnigiri(ctx, cx, cy, k) {
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.1); ctx.scale(k, k);
     ctx.lineJoin = 'round'; ctx.lineWidth = 7; ctx.strokeStyle = C.title; ctx.fillStyle = '#FFFFFF';
     ctx.beginPath();
     ctx.moveTo(0, -52);
@@ -685,8 +711,8 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
     rr(ctx, -24, 10, 48, 40, 8); ctx.fillStyle = C.title; ctx.fill();
     ctx.restore();
   }
-  function drawEgg(ctx, cx, cy) {
-    ctx.save(); ctx.translate(cx, cy); ctx.rotate(0.15);
+  function drawEgg(ctx, cx, cy, k) {
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(0.15); ctx.scale(k, k);
     ctx.lineJoin = 'round'; ctx.lineWidth = 7; ctx.strokeStyle = C.title; ctx.fillStyle = '#FFFFFF';
     ctx.beginPath();
     ctx.moveTo(-58, 4);
@@ -707,29 +733,24 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
     for (var r = 0, yy = 24; yy < H; yy += 46, r++) {
       for (var xx = (r % 2 ? 23 : 0) + 20; xx < W; xx += 46) { ctx.beginPath(); ctx.arc(xx, yy, 7, 0, TAU); ctx.fill(); }
     }
-    // とじ穴
-    for (var hy = 84; hy < H - 50; hy += 122) {
-      ctx.beginPath(); ctx.arc(60, hy, 16, 0, TAU); ctx.fillStyle = C.hole; ctx.fill();
-      ctx.lineWidth = 3; ctx.strokeStyle = C.holeEdge; ctx.stroke();
-    }
     // 題字
-    shrink(ctx, TITLE, 720, 78, 48, F.display);
-    ctx.lineJoin = 'round'; ctx.lineWidth = 14; ctx.strokeStyle = '#FFFFFF'; ctx.strokeText(TITLE, PADL, 132);
-    ctx.fillStyle = C.tomato; ctx.fillText(TITLE, PADL, 132);
-    drawOnigiri(ctx, 936, 92);
-    drawEgg(ctx, 1070, 100);
+    shrink(ctx, TITLE, 620, 62, 40, F.display);
+    ctx.lineJoin = 'round'; ctx.lineWidth = 11; ctx.strokeStyle = '#FFFFFF'; ctx.strokeText(TITLE, PADX + 8, 76);
+    ctx.fillStyle = C.tomato; ctx.fillText(TITLE, PADX + 8, 76);
+    drawOnigiri(ctx, W - 196, 52, 0.7);
+    drawEgg(ctx, W - 92, 56, 0.7);
     // なまえと日付
-    rr(ctx, PADL, 176, CW, 84, 42); ctx.fillStyle = C.paper; ctx.fill();
-    ctx.font = F.body(22, 700); ctx.fillStyle = C.label; ctx.fillText('おなまえ', PADL + 32, 227);
-    drawLine(ctx, val(d, 'name'), PADL + 140, 234, 470, 44, 26);
+    rr(ctx, PADX, 100, CW, 60, 30); ctx.fillStyle = C.paper; ctx.fill();
+    ctx.font = F.body(20, 700); ctx.fillStyle = C.label; ctx.fillText('おなまえ', PADX + 26, 138);
+    drawLine(ctx, val(d, 'name'), PADX + 122, 143, 520, 38, 24);
     ctx.textAlign = 'right';
-    ctx.font = F.ink(28); ctx.fillStyle = C.ink; ctx.fillText(dateStr, W - PADR - 32, 229);
+    ctx.font = F.ink(24); ctx.fillStyle = C.ink; ctx.fillText(dateStr, W - PADX - 26, 139);
     var dw = ctx.measureText(dateStr).width;
-    ctx.font = F.body(20, 700); ctx.fillStyle = C.label; ctx.fillText('かいた日', W - PADR - 32 - dw - 14, 227);
+    ctx.font = F.body(18, 700); ctx.fillStyle = C.label; ctx.fillText('かいた日', W - PADX - 26 - dw - 12, 138);
     ctx.textAlign = 'left';
-    var y = 300;
+    var y = 176;
     SECTIONS.forEach(function (s) { y = drawSection(ctx, d, s, y); });
-    return y + 14;
+    return y + 8;
   }
   function renderCard(d, dateStr) {
     var c = document.createElement('canvas');
@@ -750,7 +771,7 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
   })();
   function loadFonts(d, dateStr) {
     if (!document.fonts || !document.fonts.load) return Promise.resolve();
-    var answers = dateStr + '…→';
+    var answers = dateStr + '…→（）';
     Object.keys(d.v).forEach(function (k) { if (typeof d.v[k] === 'string') answers += d.v[k]; });
     var jobs = [
       document.fonts.load(F.ink(30), answers),
