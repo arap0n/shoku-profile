@@ -516,8 +516,10 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
     body: function (s, w) { return (w || 700) + ' ' + s + 'px "Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif'; },
     ink: function (s) { return '700 ' + s + 'px "Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif'; }
   };
-  var ROW = { cells: 68, choices: 68, ranks: 164, pairs: 50 };
-  var ROWGAP = { cells: 4, choices: 4, ranks: 10, pairs: 4 };
+  var ROW = { cells: 64, choices: 64, ranks: 158, pairs: 48 };
+  var ROWGAP = { cells: 4, choices: 4, ranks: 8, pairs: 4 };
+  // iPhone の画面（9:19.5）と同じ縦横比。全画面表示で上下が切られないようにする。
+  var H_TARGET = 2340;
 
   function rr(ctx, x, y, w, h, r) {
     ctx.beginPath();
@@ -568,16 +570,16 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
     if (!text) return;
     shrink(ctx, text, maxW, ANS, 24, F.ink);
     ctx.fillStyle = C.ink;
-    if (ctx.measureText(text).width <= maxW) { ctx.fillText(text, x, top + 56); return; }
-    twoLines(ctx, text, x, maxW, 19, top + 39, top + 59);
+    if (ctx.measureText(text).width <= maxW) { ctx.fillText(text, x, top + 53); return; }
+    twoLines(ctx, text, x, maxW, 19, top + 37, top + 57);
   }
   // 順位の答え。長いときは 2 行に分ける。
   function drawRankText(ctx, text, x, ly, maxW) {
     if (!text) return;
     shrink(ctx, text, maxW, ANS, 22, F.ink);
     ctx.fillStyle = C.ink;
-    if (ctx.measureText(text).width <= maxW) { ctx.fillText(text, x, ly + 34); return; }
-    twoLines(ctx, text, x, maxW, 17, ly + 17, ly + 36);
+    if (ctx.measureText(text).width <= maxW) { ctx.fillText(text, x, ly + 32); return; }
+    twoLines(ctx, text, x, maxW, 17, ly + 16, ly + 34);
   }
   function place(list, cols) {
     var col = 0, row = 0, out = [];
@@ -592,9 +594,9 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
   }
 
   function drawCell(ctx, d, it, x, y, w) {
-    drawLabel(ctx, it.label, x, y + 19, w);
+    drawLabel(ctx, it.label, x, y + 18, w);
     drawAnswer(ctx, val(d, it.id), x + 2, y, w - 4);
-    dotted(ctx, x, x + w, y + 63);
+    dotted(ctx, x, x + w, y + 60);
   }
   function drawRanks(ctx, d, g, x, y, w) {
     var cat = g.category ? val(d, g.id + '_cat') : '';
@@ -608,16 +610,16 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
       drawLabel(ctx, g.label, x, y + 20, w);
     }
     for (var i = 0; i < 3; i++) {
-      var ly = y + 28 + i * 45;
-      ctx.beginPath(); ctx.arc(x + 17, ly + 23, 16, 0, TAU); ctx.fillStyle = MEDAL[i]; ctx.fill();
-      ctx.font = F.body(18, 900); ctx.fillStyle = C.onMedal; ctx.textAlign = 'center';
-      ctx.fillText(String(i + 1), x + 17, ly + 29); ctx.textAlign = 'left';
-      drawRankText(ctx, val(d, g.id + (i + 1)), x + 42, ly, w - 44);
-      dotted(ctx, x + 42, x + w, ly + 42);
+      var ly = y + 27 + i * 43;
+      ctx.beginPath(); ctx.arc(x + 16, ly + 21, 15, 0, TAU); ctx.fillStyle = MEDAL[i]; ctx.fill();
+      ctx.font = F.body(17, 900); ctx.fillStyle = C.onMedal; ctx.textAlign = 'center';
+      ctx.fillText(String(i + 1), x + 16, ly + 27); ctx.textAlign = 'left';
+      drawRankText(ctx, val(d, g.id + (i + 1)), x + 40, ly, w - 42);
+      dotted(ctx, x + 40, x + w, ly + 40);
     }
   }
   function drawChoice(ctx, d, it, x, y, w) {
-    drawLabel(ctx, it.label, x, y + 19, w);
+    drawLabel(ctx, it.label, x, y + 18, w);
     var ps = picks(d, it), note = val(d, it.id + '_note');
     function measure(s) {
       ctx.font = F.body(s, 700);
@@ -627,9 +629,9 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
       if (note) { ctx.font = F.ink(s); t += ctx.measureText('→' + note).width + s * 0.8; }
       return { ws: ws, gap: gap, t: t };
     }
-    var s = 27, m = measure(s);
+    var s = 26, m = measure(s);
     while (m.t > w - 14 && s > 13) { s -= 1; m = measure(s); }
-    var cx = x + 9, base = y + 55;
+    var cx = x + 9, base = y + 53;
     it.options.forEach(function (o, i) {
       var on = ps.indexOf(o) !== -1;
       ctx.font = F.body(s, 700); ctx.fillStyle = on ? C.ink : C.opt; ctx.fillText(o, cx, base);
@@ -637,7 +639,7 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
         ctx.save();
         ctx.strokeStyle = C.tomato; ctx.lineWidth = Math.max(2.5, s * 0.13);
         ctx.beginPath();
-        ctx.ellipse(cx + m.ws[i] / 2, base - s * 0.36, m.ws[i] / 2 + s * 0.4, s * 0.82, -0.06, 0, TAU);
+        ctx.ellipse(cx + m.ws[i] / 2, base - s * 0.36, m.ws[i] / 2 + s * 0.4, s * 0.78, -0.06, 0, TAU);
         ctx.stroke();
         ctx.restore();
       }
@@ -655,7 +657,7 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
   }
   // 苦手：名前のあとに理由をかっこで続ける。
   function drawPair(ctx, d, s, i, x, y, w) {
-    ctx.font = F.body(18, 900); ctx.fillStyle = C.opt; ctx.fillText(i + '.', x, y + 35);
+    ctx.font = F.body(18, 900); ctx.fillStyle = C.opt; ctx.fillText(i + '.', x, y + 33);
     var name = val(d, s.id + i), reason = val(d, s.id + i + '_r');
     var nx = x + 30, avail = w - 30;
     ctx.fillStyle = C.ink;
@@ -663,15 +665,15 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
       var nameMax = reason ? avail * 0.52 : avail;
       shrink(ctx, name, nameMax, ANS, 20, F.ink);
       var t = clip(ctx, name, nameMax);
-      ctx.fillText(t, nx, y + 36);
+      ctx.fillText(t, nx, y + 34);
       nx += ctx.measureText(t).width + 4;
     }
     if (reason) {
       var r = '（' + reason + '）', rMax = x + w - nx;
       shrink(ctx, r, rMax, 22, 15, F.ink);
-      ctx.fillText(clip(ctx, r, rMax), nx, y + 35);
+      ctx.fillText(clip(ctx, r, rMax), nx, y + 33);
     }
-    dotted(ctx, x + 30, x + w, y + 45);
+    dotted(ctx, x + 30, x + w, y + 43);
   }
   function sectionList(s) {
     if (s.kind === 'ranks') return s.groups;
@@ -683,13 +685,13 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
     var pl = place(sectionList(s), s.cols);
     var rh = ROW[s.kind], rg = ROWGAP[s.kind];
     var bodyH = pl.rows * rh + (pl.rows - 1) * rg;
-    var top = y + 18, panelH = 30 + bodyH + 14;
+    var top = y + 16, panelH = 28 + bodyH + 10;
     rr(ctx, PADX, top, CW, panelH, 24); ctx.fillStyle = C.paper; ctx.fill();
-    ctx.font = F.body(23, 900);
+    ctx.font = F.body(22, 900);
     var tw = ctx.measureText(s.title).width;
-    rr(ctx, PADX + 16, y, tw + 40, 38, 19); ctx.fillStyle = C.tomato; ctx.fill();
-    ctx.fillStyle = '#FFFFFF'; ctx.fillText(s.title, PADX + 36, y + 27);
-    var by = top + 30, colW = (innerW - (s.cols - 1) * gap) / s.cols;
+    rr(ctx, PADX + 16, y, tw + 38, 36, 18); ctx.fillStyle = C.tomato; ctx.fill();
+    ctx.fillStyle = '#FFFFFF'; ctx.fillText(s.title, PADX + 35, y + 26);
+    var by = top + 28, colW = (innerW - (s.cols - 1) * gap) / s.cols;
     pl.out.forEach(function (p) {
       var x = x0 + p.col * (colW + gap), yy = by + p.row * (rh + rg), w = p.span * colW + (p.span - 1) * gap;
       if (s.kind === 'cells') drawCell(ctx, d, p.it, x, yy, w);
@@ -697,7 +699,7 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
       else if (s.kind === 'choices') drawChoice(ctx, d, p.it, x, yy, w);
       else drawPair(ctx, d, s, p.it.i, x, yy, w);
     });
-    return top + panelH + 10;
+    return top + panelH + 8;
   }
   function drawOnigiri(ctx, cx, cy, k) {
     ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.1); ctx.scale(k, k);
@@ -725,7 +727,8 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
     ctx.beginPath(); ctx.arc(-3, -7, 5, 0, TAU); ctx.fillStyle = '#FFFFFF'; ctx.fill();
     ctx.restore();
   }
-  function paint(ctx, d, dateStr, H) {
+  // 中身を y0 だけ下げてかく。戻り値は、y0 を除いた最後のパネルの下端。
+  function paint(ctx, d, dateStr, H, y0) {
     ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
     // 地の色と水玉
     ctx.fillStyle = C.mint; ctx.fillRect(0, 0, W, H);
@@ -733,31 +736,37 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
     for (var r = 0, yy = 24; yy < H; yy += 46, r++) {
       for (var xx = (r % 2 ? 23 : 0) + 20; xx < W; xx += 46) { ctx.beginPath(); ctx.arc(xx, yy, 7, 0, TAU); ctx.fill(); }
     }
+    ctx.save(); ctx.translate(0, y0);
     // 題字
     shrink(ctx, TITLE, 620, 62, 40, F.display);
-    ctx.lineJoin = 'round'; ctx.lineWidth = 11; ctx.strokeStyle = '#FFFFFF'; ctx.strokeText(TITLE, PADX + 8, 76);
-    ctx.fillStyle = C.tomato; ctx.fillText(TITLE, PADX + 8, 76);
-    drawOnigiri(ctx, W - 196, 52, 0.7);
-    drawEgg(ctx, W - 92, 56, 0.7);
+    ctx.lineJoin = 'round'; ctx.lineWidth = 11; ctx.strokeStyle = '#FFFFFF'; ctx.strokeText(TITLE, PADX + 8, 70);
+    ctx.fillStyle = C.tomato; ctx.fillText(TITLE, PADX + 8, 70);
+    drawOnigiri(ctx, W - 196, 46, 0.7);
+    drawEgg(ctx, W - 92, 50, 0.7);
     // なまえと日付
-    rr(ctx, PADX, 100, CW, 60, 30); ctx.fillStyle = C.paper; ctx.fill();
-    ctx.font = F.body(20, 700); ctx.fillStyle = C.label; ctx.fillText('おなまえ', PADX + 26, 138);
-    drawLine(ctx, val(d, 'name'), PADX + 122, 143, 520, 38, 24);
+    rr(ctx, PADX, 92, CW, 56, 28); ctx.fillStyle = C.paper; ctx.fill();
+    ctx.font = F.body(20, 700); ctx.fillStyle = C.label; ctx.fillText('おなまえ', PADX + 26, 128);
+    drawLine(ctx, val(d, 'name'), PADX + 122, 133, 520, 38, 24);
     ctx.textAlign = 'right';
-    ctx.font = F.ink(24); ctx.fillStyle = C.ink; ctx.fillText(dateStr, W - PADX - 26, 139);
+    ctx.font = F.ink(24); ctx.fillStyle = C.ink; ctx.fillText(dateStr, W - PADX - 26, 129);
     var dw = ctx.measureText(dateStr).width;
-    ctx.font = F.body(18, 700); ctx.fillStyle = C.label; ctx.fillText('かいた日', W - PADX - 26 - dw - 12, 138);
+    ctx.font = F.body(18, 700); ctx.fillStyle = C.label; ctx.fillText('かいた日', W - PADX - 26 - dw - 12, 128);
     ctx.textAlign = 'left';
-    var y = 176;
+    var y = 160;
     SECTIONS.forEach(function (s) { y = drawSection(ctx, d, s, y); });
-    return y + 8;
+    ctx.restore();
+    return y - 8;
   }
   function renderCard(d, dateStr) {
     var c = document.createElement('canvas');
     c.width = W; c.height = 16;
-    var H = Math.ceil(paint(c.getContext('2d'), d, dateStr, 16));
+    var TOP = 14;   // 題字の上端
+    var inner = paint(c.getContext('2d'), d, dateStr, 16, 0) - TOP;
+    // 中身を上下の中央に置く。余白は地の色だけなので、表示側で端を少し切られても中身は欠けない。
+    var H = Math.max(H_TARGET, Math.ceil(inner + 80));
+    var y0 = Math.round((H - inner) / 2) - TOP;
     c.height = H;
-    paint(c.getContext('2d'), d, dateStr, H);
+    paint(c.getContext('2d'), d, dateStr, H, y0);
     return c;
   }
 
