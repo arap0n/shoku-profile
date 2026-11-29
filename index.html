@@ -503,8 +503,8 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
 
   // ---------- 帳面を canvas にかく ----------
   // スマホの全画面（縦横比 約 9:19）に 1 枚で収まる形をねらう。幅 1080、回答 34px。
-  var W = 1080, PADX = 28, CW = W - PADX * 2, TAU = Math.PI * 2;
-  var ANS = 34, LBL = 21;
+  var W = 1080, PADX = 36, CW = W - PADX * 2, TAU = Math.PI * 2;
+  var ANS = 30, LBL = 20;
   var C = {
     mint: '#CDEEDB', dot: '#DDF5E7', paper: '#FFFFFF', tomato: '#E0452B', yolk: '#FFD23F',
     ink: '#1F3A63', label: '#3F564B', faint: '#B4CCBF', opt: '#7C9186',
@@ -516,10 +516,12 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
     body: function (s, w) { return (w || 700) + ' ' + s + 'px "Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif'; },
     ink: function (s) { return '700 ' + s + 'px "Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif'; }
   };
-  var ROW = { cells: 64, choices: 64, ranks: 158, pairs: 48 };
+  var ROW = { cells: 60, choices: 60, ranks: 146, pairs: 44 };
   var ROWGAP = { cells: 4, choices: 4, ranks: 8, pairs: 4 };
   // iPhone の画面（9:19.5）と同じ縦横比。全画面表示で上下が切られないようにする。
   var H_TARGET = 2340;
+  // 幅 1080 に換算した安全域。iPhone の上の安全域は最大 62pt（約 167px）、ホームバーは下端から約 40px。
+  var SAFE_TOP = 170, SAFE_BOTTOM = 72;
 
   function rr(ctx, x, y, w, h, r) {
     ctx.beginPath();
@@ -568,18 +570,18 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
   // セルの答え。長いときは 2 行に分ける。
   function drawAnswer(ctx, text, x, top, maxW) {
     if (!text) return;
-    shrink(ctx, text, maxW, ANS, 24, F.ink);
+    shrink(ctx, text, maxW, ANS, 22, F.ink);
     ctx.fillStyle = C.ink;
-    if (ctx.measureText(text).width <= maxW) { ctx.fillText(text, x, top + 53); return; }
-    twoLines(ctx, text, x, maxW, 19, top + 37, top + 57);
+    if (ctx.measureText(text).width <= maxW) { ctx.fillText(text, x, top + 50); return; }
+    twoLines(ctx, text, x, maxW, 18, top + 35, top + 54);
   }
   // 順位の答え。長いときは 2 行に分ける。
   function drawRankText(ctx, text, x, ly, maxW) {
     if (!text) return;
-    shrink(ctx, text, maxW, ANS, 22, F.ink);
+    shrink(ctx, text, maxW, ANS, 20, F.ink);
     ctx.fillStyle = C.ink;
-    if (ctx.measureText(text).width <= maxW) { ctx.fillText(text, x, ly + 32); return; }
-    twoLines(ctx, text, x, maxW, 17, ly + 16, ly + 34);
+    if (ctx.measureText(text).width <= maxW) { ctx.fillText(text, x, ly + 30); return; }
+    twoLines(ctx, text, x, maxW, 16, ly + 15, ly + 32);
   }
   function place(list, cols) {
     var col = 0, row = 0, out = [];
@@ -594,9 +596,9 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
   }
 
   function drawCell(ctx, d, it, x, y, w) {
-    drawLabel(ctx, it.label, x, y + 18, w);
+    drawLabel(ctx, it.label, x, y + 17, w);
     drawAnswer(ctx, val(d, it.id), x + 2, y, w - 4);
-    dotted(ctx, x, x + w, y + 60);
+    dotted(ctx, x, x + w, y + 57);
   }
   function drawRanks(ctx, d, g, x, y, w) {
     var cat = g.category ? val(d, g.id + '_cat') : '';
@@ -610,16 +612,16 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
       drawLabel(ctx, g.label, x, y + 20, w);
     }
     for (var i = 0; i < 3; i++) {
-      var ly = y + 27 + i * 43;
-      ctx.beginPath(); ctx.arc(x + 16, ly + 21, 15, 0, TAU); ctx.fillStyle = MEDAL[i]; ctx.fill();
-      ctx.font = F.body(17, 900); ctx.fillStyle = C.onMedal; ctx.textAlign = 'center';
-      ctx.fillText(String(i + 1), x + 16, ly + 27); ctx.textAlign = 'left';
-      drawRankText(ctx, val(d, g.id + (i + 1)), x + 40, ly, w - 42);
-      dotted(ctx, x + 40, x + w, ly + 40);
+      var ly = y + 26 + i * 40;
+      ctx.beginPath(); ctx.arc(x + 15, ly + 20, 14, 0, TAU); ctx.fillStyle = MEDAL[i]; ctx.fill();
+      ctx.font = F.body(16, 900); ctx.fillStyle = C.onMedal; ctx.textAlign = 'center';
+      ctx.fillText(String(i + 1), x + 15, ly + 26); ctx.textAlign = 'left';
+      drawRankText(ctx, val(d, g.id + (i + 1)), x + 38, ly, w - 40);
+      dotted(ctx, x + 38, x + w, ly + 37);
     }
   }
   function drawChoice(ctx, d, it, x, y, w) {
-    drawLabel(ctx, it.label, x, y + 18, w);
+    drawLabel(ctx, it.label, x, y + 17, w);
     var ps = picks(d, it), note = val(d, it.id + '_note');
     function measure(s) {
       ctx.font = F.body(s, 700);
@@ -629,9 +631,9 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
       if (note) { ctx.font = F.ink(s); t += ctx.measureText('→' + note).width + s * 0.8; }
       return { ws: ws, gap: gap, t: t };
     }
-    var s = 26, m = measure(s);
+    var s = 24, m = measure(s);
     while (m.t > w - 14 && s > 13) { s -= 1; m = measure(s); }
-    var cx = x + 9, base = y + 53;
+    var cx = x + 9, base = y + 49;
     it.options.forEach(function (o, i) {
       var on = ps.indexOf(o) !== -1;
       ctx.font = F.body(s, 700); ctx.fillStyle = on ? C.ink : C.opt; ctx.fillText(o, cx, base);
@@ -657,7 +659,7 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
   }
   // 苦手：名前のあとに理由をかっこで続ける。
   function drawPair(ctx, d, s, i, x, y, w) {
-    ctx.font = F.body(18, 900); ctx.fillStyle = C.opt; ctx.fillText(i + '.', x, y + 33);
+    ctx.font = F.body(17, 900); ctx.fillStyle = C.opt; ctx.fillText(i + '.', x, y + 30);
     var name = val(d, s.id + i), reason = val(d, s.id + i + '_r');
     var nx = x + 30, avail = w - 30;
     ctx.fillStyle = C.ink;
@@ -665,15 +667,15 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
       var nameMax = reason ? avail * 0.52 : avail;
       shrink(ctx, name, nameMax, ANS, 20, F.ink);
       var t = clip(ctx, name, nameMax);
-      ctx.fillText(t, nx, y + 34);
+      ctx.fillText(t, nx, y + 31);
       nx += ctx.measureText(t).width + 4;
     }
     if (reason) {
       var r = '（' + reason + '）', rMax = x + w - nx;
-      shrink(ctx, r, rMax, 22, 15, F.ink);
-      ctx.fillText(clip(ctx, r, rMax), nx, y + 33);
+      shrink(ctx, r, rMax, 21, 15, F.ink);
+      ctx.fillText(clip(ctx, r, rMax), nx, y + 30);
     }
-    dotted(ctx, x + 30, x + w, y + 43);
+    dotted(ctx, x + 30, x + w, y + 40);
   }
   function sectionList(s) {
     if (s.kind === 'ranks') return s.groups;
@@ -727,8 +729,8 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
     ctx.beginPath(); ctx.arc(-3, -7, 5, 0, TAU); ctx.fillStyle = '#FFFFFF'; ctx.fill();
     ctx.restore();
   }
-  // 中身を y0 だけ下げてかく。戻り値は、y0 を除いた最後のパネルの下端。
-  function paint(ctx, d, dateStr, H, y0) {
+  // 中身を (x0, y0) から k 倍でかく。戻り値は、縮小前の座標での最後のパネルの下端。
+  function paint(ctx, d, dateStr, H, x0, y0, k) {
     ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
     // 地の色と水玉
     ctx.fillStyle = C.mint; ctx.fillRect(0, 0, W, H);
@@ -736,7 +738,7 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
     for (var r = 0, yy = 24; yy < H; yy += 46, r++) {
       for (var xx = (r % 2 ? 23 : 0) + 20; xx < W; xx += 46) { ctx.beginPath(); ctx.arc(xx, yy, 7, 0, TAU); ctx.fill(); }
     }
-    ctx.save(); ctx.translate(0, y0);
+    ctx.save(); ctx.translate(x0, y0); ctx.scale(k, k);
     // 題字
     shrink(ctx, TITLE, 620, 62, 40, F.display);
     ctx.lineJoin = 'round'; ctx.lineWidth = 11; ctx.strokeStyle = '#FFFFFF'; ctx.strokeText(TITLE, PADX + 8, 70);
@@ -760,13 +762,16 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
   function renderCard(d, dateStr) {
     var c = document.createElement('canvas');
     c.width = W; c.height = 16;
-    var TOP = 14;   // 題字の上端
-    var inner = paint(c.getContext('2d'), d, dateStr, 16, 0) - TOP;
-    // 中身を上下の中央に置く。余白は地の色だけなので、表示側で端を少し切られても中身は欠けない。
-    var H = Math.max(H_TARGET, Math.ceil(inner + 80));
-    var y0 = Math.round((H - inner) / 2) - TOP;
+    var TOP = 14;   // 題字の上端（縮小前の座標）
+    var inner = paint(c.getContext('2d'), d, dateStr, 16, 0, 0, 1) - TOP;
+    // 全画面表示では、上はカメラ部分（Dynamic Island やノッチ）、下はホームバーが画像に重なる。
+    // その内側に中身が収まるよう全体を少し縮め、左右にも同じ割合の余白を取る。
+    var H = H_TARGET;
+    var k = Math.min(1, (H - SAFE_TOP - SAFE_BOTTOM) / inner);
+    var x0 = Math.round((W - W * k) / 2);
+    var y0 = Math.round(SAFE_TOP - TOP * k);
     c.height = H;
-    paint(c.getContext('2d'), d, dateStr, H, y0);
+    paint(c.getContext('2d'), d, dateStr, H, x0, y0, k);
     return c;
   }
 
