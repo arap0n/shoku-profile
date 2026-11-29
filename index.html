@@ -371,7 +371,8 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
       { id: 'kojin', label: '個人的○○TOP3', category: true },
       { id: 'meshiya', label: 'マイベストごはん屋' }
     ] },
-    { id: 'nigate', title: '苦手 or まだ良さがわからない食べ物', kind: 'pairs', cols: 2, count: 2 },
+    { id: 'nigate', title: '苦手 or まだ良さがわからない食べ物', kind: 'pairs', cols: 2, count: 4,
+      hint: '3・4 つめは、書いたときだけ帳面に出ます。' },
     { id: 'free', title: 'あれこれ', kind: 'cells', cols: 2, items: cells([
       ['shinumae', '死ぬ前にこれ食べたい！'], ['mada', 'まだ食べてないけど食べてみたい'],
       ['otona', '大人になってから好きになった'], ['kaigai', '海外の料理で特に好きなもの']
@@ -658,6 +659,13 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
     drawLine(ctx, val(d, s.id + i + '_r'), x + 72, y + 67, w - 72, 22, 16);
     dotted(ctx, x + 72, x + w, y + 75);
   }
+  // 苦手は 2 つめまでは必ず欄を出し、3・4 つめは書いてあるときだけ足す。
+  function pairList(d, s) {
+    var n = 2, a = [];
+    for (var i = 3; i <= s.count; i++) if (val(d, s.id + i) || val(d, s.id + i + '_r')) n = i;
+    for (var j = 1; j <= n; j++) a.push({ i: j });
+    return a;
+  }
   function sectionList(s) {
     if (s.kind === 'ranks') return s.groups;
     if (s.kind === 'pairs') { var a = []; for (var i = 1; i <= s.count; i++) a.push({ i: i }); return a; }
@@ -665,7 +673,7 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
   }
   function drawSection(ctx, d, s, y) {
     var PAD = 22, innerW = CW - PAD * 2, x0 = PADX + PAD, gap = 18;
-    var pl = place(sectionList(s), s.cols);
+    var pl = place(s.kind === 'pairs' ? pairList(d, s) : sectionList(s), s.cols);
     var rh = ROW[s.kind], rg = ROWGAP[s.kind];
     var bodyH = pl.rows * rh + (pl.rows - 1) * rg;
     // 見出しが無いセクションは、見出しの分の高さを詰める。
