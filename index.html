@@ -371,7 +371,7 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
       { id: 'kojin', label: '個人的○○TOP3', category: true },
       { id: 'meshiya', label: 'マイベストごはん屋' }
     ] },
-    { id: 'nigate', title: '苦手 or まだ良さがわからない食べ物', kind: 'pairs', cols: 2, count: 4 },
+    { id: 'nigate', title: '苦手 or まだ良さがわからない食べ物', kind: 'pairs', cols: 2, count: 2 },
     { id: 'free', title: 'あれこれ', kind: 'cells', cols: 2, items: cells([
       ['shinumae', '死ぬ前にこれ食べたい！'], ['mada', 'まだ食べてないけど食べてみたい'],
       ['otona', '大人になってから好きになった'], ['kaigai', '海外の料理で特に好きなもの']
@@ -401,8 +401,6 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
       meshiya1: 'カマルプール', meshiya2: 'カッチャルバッチャル', meshiya3: '亀戸ぎょうざ',
       nigate1: 'パセリ', nigate1_r: '香り',
       nigate2: 'あまい梅干し', nigate2_r: 'あまい意味が分からない',
-      nigate3: 'ちくわぶ', nigate3_r: '意味がよく分からない',
-      nigate4: 'きくらげ', nigate4_r: '意味がよく分からない',
       shinumae: 'カキフライ', mada: 'とれたてのホヤ', otona: '漬物', kaigai: 'フォー'
     },
     p: {
@@ -509,7 +507,7 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
   var H_TARGET = 2340;
   // 上下に同じ高さの帯を残し、中身は中央の台紙に収める（リール動画と同じ考え方）。
   // 帯は、全画面表示で重なるカメラ部分（幅 1080 換算で下端が約 132px）とホームバーを避ける高さ。
-  var BAND = 160, SHEET_X = 40, SHEET_PAD = 24;
+  var BAND = 160, SHEET_X = 24, SHEET_PAD = 24, SHEET_SIDE = 16;
 
   function rr(ctx, x, y, w, h, r) {
     ctx.beginPath();
@@ -670,13 +668,17 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
     var pl = place(sectionList(s), s.cols);
     var rh = ROW[s.kind], rg = ROWGAP[s.kind];
     var bodyH = pl.rows * rh + (pl.rows - 1) * rg;
-    var top = y + 16, panelH = 28 + bodyH + 10;
+    // 見出しが無いセクションは、見出しの分の高さを詰める。
+    var headed = !!s.title;
+    var top = y + (headed ? 16 : 4), padTop = headed ? 28 : 14, panelH = padTop + bodyH + 10;
     rr(ctx, PADX, top, CW, panelH, 24); ctx.fillStyle = C.paper; ctx.fill();
-    ctx.font = F.body(22, 900);
-    var tw = ctx.measureText(s.title).width;
-    rr(ctx, PADX + 16, y, tw + 38, 36, 18); ctx.fillStyle = C.tomato; ctx.fill();
-    ctx.fillStyle = '#FFFFFF'; ctx.fillText(s.title, PADX + 35, y + 26);
-    var by = top + 28, colW = (innerW - (s.cols - 1) * gap) / s.cols;
+    if (headed) {
+      ctx.font = F.body(22, 900);
+      var tw = ctx.measureText(s.title).width;
+      rr(ctx, PADX + 16, y, tw + 38, 36, 18); ctx.fillStyle = C.tomato; ctx.fill();
+      ctx.fillStyle = '#FFFFFF'; ctx.fillText(s.title, PADX + 35, y + 26);
+    }
+    var by = top + padTop, colW = (innerW - (s.cols - 1) * gap) / s.cols;
     pl.out.forEach(function (p) {
       var x = x0 + p.col * (colW + gap), yy = by + p.row * (rh + rg), w = p.span * colW + (p.span - 1) * gap;
       if (s.kind === 'cells') drawCell(ctx, d, p.it, x, yy, w);
@@ -723,7 +725,7 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
     }
     // 台紙
     if (sheet) {
-      rr(ctx, SHEET_X, BAND, W - SHEET_X * 2, H - BAND * 2, 40);
+      rr(ctx, SHEET_X, sheet.y, W - SHEET_X * 2, sheet.h, 40);
       ctx.fillStyle = C.sheet; ctx.fill();
       ctx.lineWidth = 3; ctx.strokeStyle = C.sheetEdge; ctx.stroke();
     }
@@ -752,15 +754,18 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
     var c = document.createElement('canvas');
     c.width = W; c.height = 16;
     var TOP = 14;   // 題字の上端（縮小前の座標）
-    var inner = paint(c.getContext('2d'), d, dateStr, 16, 0, 0, 1, false) - TOP;
-    // 中身が台紙の内側に収まるよう全体を少し縮め、台紙の中央に置く。
+    var inner = paint(c.getContext('2d'), d, dateStr, 16, 0, 0, 1, null) - TOP;
+    // 中身を台紙に収まる大きさにする。縦は上下の帯を残した高さ、横は台紙の内側の幅が上限。
     var H = H_TARGET;
     var boxH = H - BAND * 2 - SHEET_PAD * 2;
-    var k = Math.min(1, boxH / inner);
+    var k = Math.min(boxH / inner, (W - SHEET_X * 2 - SHEET_SIDE * 2) / CW);
+    // 台紙は中身の高さに合わせ、画像の上下中央に置く。
+    var sheetH = Math.round(inner * k + SHEET_PAD * 2);
+    var sheetY = Math.round((H - sheetH) / 2);
     var x0 = Math.round((W - W * k) / 2);
-    var y0 = Math.round(BAND + SHEET_PAD + (boxH - inner * k) / 2 - TOP * k);
+    var y0 = Math.round(sheetY + SHEET_PAD - TOP * k);
     c.height = H;
-    paint(c.getContext('2d'), d, dateStr, H, x0, y0, k, true);
+    paint(c.getContext('2d'), d, dateStr, H, x0, y0, k, { y: sheetY, h: sheetH });
     return c;
   }
 
