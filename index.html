@@ -495,6 +495,7 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
   var C = {
     mint: '#CDEEDB', dot: '#DDF5E7', paper: '#FFFFFF', tomato: '#E0452B', yolk: '#FFD23F',
     ink: '#1F3A63', label: '#3F564B', faint: '#B4CCBF', opt: '#7C9186',
+    sheet: '#E9F8F0', sheetEdge: '#A9D8BE',
     title: '#24332C', onMedal: '#3A2A00'
   };
   var MEDAL = ['#FFD23F', '#D5DEE0', '#F2B88F'];
@@ -507,8 +508,9 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
   var ROWGAP = { cells: 4, choices: 4, ranks: 8, pairs: 4 };
   // iPhone の画面（9:19.5）と同じ縦横比。全画面表示で上下が切られないようにする。
   var H_TARGET = 2340;
-  // 幅 1080 に換算した安全域。iPhone の上の安全域は最大 62pt（約 167px）、ホームバーは下端から約 40px。
-  var SAFE_TOP = 170, SAFE_BOTTOM = 72;
+  // 上下に同じ高さの帯を残し、中身は中央の台紙に収める（リール動画と同じ考え方）。
+  // 帯は、全画面表示で重なるカメラ部分（幅 1080 換算で下端が約 132px）とホームバーを避ける高さ。
+  var BAND = 160, SHEET_X = 40, SHEET_PAD = 24;
 
   function rr(ctx, x, y, w, h, r) {
     ctx.beginPath();
@@ -717,13 +719,19 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
     ctx.restore();
   }
   // 中身を (x0, y0) から k 倍でかく。戻り値は、縮小前の座標での最後のパネルの下端。
-  function paint(ctx, d, dateStr, H, x0, y0, k) {
+  function paint(ctx, d, dateStr, H, x0, y0, k, sheet) {
     ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
     // 地の色と水玉
     ctx.fillStyle = C.mint; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = C.dot;
     for (var r = 0, yy = 24; yy < H; yy += 46, r++) {
       for (var xx = (r % 2 ? 23 : 0) + 20; xx < W; xx += 46) { ctx.beginPath(); ctx.arc(xx, yy, 7, 0, TAU); ctx.fill(); }
+    }
+    // 台紙
+    if (sheet) {
+      rr(ctx, SHEET_X, BAND, W - SHEET_X * 2, H - BAND * 2, 40);
+      ctx.fillStyle = C.sheet; ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = C.sheetEdge; ctx.stroke();
     }
     ctx.save(); ctx.translate(x0, y0); ctx.scale(k, k);
     // 題字
@@ -750,15 +758,15 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
     var c = document.createElement('canvas');
     c.width = W; c.height = 16;
     var TOP = 14;   // 題字の上端（縮小前の座標）
-    var inner = paint(c.getContext('2d'), d, dateStr, 16, 0, 0, 1) - TOP;
-    // 全画面表示では、上はカメラ部分（Dynamic Island やノッチ）、下はホームバーが画像に重なる。
-    // その内側に中身が収まるよう全体を少し縮め、左右にも同じ割合の余白を取る。
+    var inner = paint(c.getContext('2d'), d, dateStr, 16, 0, 0, 1, false) - TOP;
+    // 中身が台紙の内側に収まるよう全体を少し縮め、台紙の中央に置く。
     var H = H_TARGET;
-    var k = Math.min(1, (H - SAFE_TOP - SAFE_BOTTOM) / inner);
+    var boxH = H - BAND * 2 - SHEET_PAD * 2;
+    var k = Math.min(1, boxH / inner);
     var x0 = Math.round((W - W * k) / 2);
-    var y0 = Math.round(SAFE_TOP - TOP * k);
+    var y0 = Math.round(BAND + SHEET_PAD + (boxH - inner * k) / 2 - TOP * k);
     c.height = H;
-    paint(c.getContext('2d'), d, dateStr, H, x0, y0, k);
+    paint(c.getContext('2d'), d, dateStr, H, x0, y0, k, true);
     return c;
   }
 
