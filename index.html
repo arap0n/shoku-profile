@@ -877,6 +877,19 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
   }
 
   var state = load();
+  // 「#mihon」をつけて開くと、見本の内容を自分の下書きとして入れる。回答をまだ書いていないときだけ。
+  var seedNote = '';
+  if (location.hash === '#mihon') {
+    if (counts(state)[0] === 0) {
+      state.v = JSON.parse(JSON.stringify(SAMPLE.v));
+      state.p = JSON.parse(JSON.stringify(SAMPLE.p));
+      saveNow();
+      seedNote = '見本の内容を入れました。「書き直す」で直せます。';
+    } else {
+      seedNote = 'すでに書いた内容があるので、見本の内容は入れていません。「書き直す」の先にある「ぜんぶ消す」のあとで、もう一度このリンクを開いてください。';
+    }
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* 消せなくても動く */ }
+  }
   var mode = isEmpty(state) ? 'sample' : 'mine';
   var currentBlob = null;
 
@@ -1097,6 +1110,7 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
 
   buildForm();
   refreshCard();
+  if (seedNote) status(seedNote);
 })();
 </script>
 </body>
