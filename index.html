@@ -366,10 +366,10 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
     { id: 'hamari', title: '最近ハマっている食べ物', kind: 'cells', cols: 3, items: cells([
       ['hamari', '食べ物', 1, 24], ['hamari_point', 'おすすめポイント', 2, 40]
     ]) },
-    { id: 'best3', title: 'わたしのベスト3', kind: 'ranks', cols: 2, groups: [
+    { id: 'best3', title: 'わたしのベスト3', kind: 'ranks', cols: 3, groups: [
       { id: 'conveni', label: 'コンビニで買えるもので大好きベスト3' },
       { id: 'kojin', label: '個人的○○TOP3', category: true },
-      { id: 'meshiya', label: 'マイベストごはん屋', span: 2, max: 30 }
+      { id: 'meshiya', label: 'マイベストごはん屋' }
     ] },
     { id: 'nigate', title: '苦手 or まだ良さがわからない食べ物', kind: 'pairs', cols: 2, count: 4 },
     { id: 'free', title: '食べたい＆好きになった', kind: 'cells', cols: 2, items: cells([
@@ -398,8 +398,7 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
       conveni1: 'ビール', conveni2: 'R1ヨーグルトの飲むやつ', conveni3: 'チキンラーメン',
       kojin_cat: '魚探しに行くお店',
       kojin1: '横浜中央卸売市場', kojin2: '横浜洪福寺松原商店街', kojin3: 'フードマーケットマム',
-      meshiya1: 'カマルプール（木場のカレー屋）', meshiya2: 'カッチャルバッチャル（大塚のカレー屋）',
-      meshiya3: '亀戸ぎょうざ（亀戸の餃子屋）',
+      meshiya1: 'カマルプール', meshiya2: 'カッチャルバッチャル', meshiya3: '亀戸ぎょうざ',
       nigate1: 'パセリ', nigate1_r: '香り',
       nigate2: 'あまい梅干し', nigate2_r: 'あまい意味が分からない',
       nigate3: 'ちくわぶ', nigate3_r: '意味がよく分からない',
@@ -504,7 +503,7 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
     body: function (s, w) { return (w || 700) + ' ' + s + 'px "Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif'; },
     ink: function (s) { return '700 ' + s + 'px "Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif'; }
   };
-  var ROW = { cells: 60, choices: 60, ranks: 146, pairs: 44 };
+  var ROW = { cells: 60, choices: 60, ranks: 146, pairs: 80 };
   var ROWGAP = { cells: 4, choices: 4, ranks: 8, pairs: 4 };
   // iPhone の画面（9:19.5）と同じ縦横比。全画面表示で上下が切られないようにする。
   var H_TARGET = 2340;
@@ -559,7 +558,7 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
   // セルの答え。長いときは 2 行に分ける。
   function drawAnswer(ctx, text, x, top, maxW) {
     if (!text) return;
-    shrink(ctx, text, maxW, ANS, 22, F.ink);
+    shrink(ctx, text, maxW, ANS, 19, F.ink);
     ctx.fillStyle = C.ink;
     if (ctx.measureText(text).width <= maxW) { ctx.fillText(text, x, top + 50); return; }
     twoLines(ctx, text, x, maxW, 18, top + 35, top + 54);
@@ -567,7 +566,7 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
   // 順位の答え。長いときは 2 行に分ける。
   function drawRankText(ctx, text, x, ly, maxW) {
     if (!text) return;
-    shrink(ctx, text, maxW, ANS, 20, F.ink);
+    shrink(ctx, text, maxW, ANS, 18, F.ink);
     ctx.fillStyle = C.ink;
     if (ctx.measureText(text).width <= maxW) { ctx.fillText(text, x, ly + 30); return; }
     twoLines(ctx, text, x, maxW, 16, ly + 15, ly + 32);
@@ -592,11 +591,17 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
   function drawRanks(ctx, d, g, x, y, w) {
     var cat = g.category ? val(d, g.id + '_cat') : '';
     if (cat) {
+      // 「個人的「○○」TOP3」を 1 行に収める。○○が長いときは全体の字を小さくする。
+      var a = '個人的「', z = '」TOP3', s = LBL + 1, total;
+      do {
+        s -= 1;
+        ctx.font = F.body(s, 700); total = ctx.measureText(a).width + ctx.measureText(z).width;
+        ctx.font = F.ink(s + 1); total += ctx.measureText(cat).width;
+      } while (total > w && s > 12);
       var cx = x;
-      ctx.font = F.body(LBL, 700); ctx.fillStyle = C.label; ctx.fillText('個人的「', cx, y + 20); cx += ctx.measureText('個人的「').width;
-      shrink(ctx, cat, w - 180, 23, 15, F.ink);
-      ctx.fillStyle = C.ink; ctx.fillText(cat, cx, y + 20); cx += ctx.measureText(cat).width;
-      ctx.font = F.body(LBL, 700); ctx.fillStyle = C.label; ctx.fillText('」TOP3', cx, y + 20);
+      ctx.font = F.body(s, 700); ctx.fillStyle = C.label; ctx.fillText(a, cx, y + 20); cx += ctx.measureText(a).width;
+      ctx.font = F.ink(s + 1); ctx.fillStyle = C.ink; ctx.fillText(cat, cx, y + 20); cx += ctx.measureText(cat).width;
+      ctx.font = F.body(s, 700); ctx.fillStyle = C.label; ctx.fillText(z, cx, y + 20);
     } else {
       drawLabel(ctx, g.label, x, y + 20, w);
     }
@@ -646,25 +651,14 @@ input[type="text"]:focus-visible { outline: none; border-bottom: 3px solid var(-
       ctx.font = F.ink(s); ctx.fillStyle = C.ink; ctx.fillText('→' + note, cx, base);
     }
   }
-  // 苦手：名前のあとに理由をかっこで続ける。
+  // 苦手：1 行目に名前、2 行目に理由。理由は入力の上限（24 字）まで省かずに入る。
   function drawPair(ctx, d, s, i, x, y, w) {
     ctx.font = F.body(17, 900); ctx.fillStyle = C.opt; ctx.fillText(i + '.', x, y + 30);
-    var name = val(d, s.id + i), reason = val(d, s.id + i + '_r');
-    var nx = x + 30, avail = w - 30;
-    ctx.fillStyle = C.ink;
-    if (name) {
-      var nameMax = reason ? avail * 0.52 : avail;
-      shrink(ctx, name, nameMax, ANS, 20, F.ink);
-      var t = clip(ctx, name, nameMax);
-      ctx.fillText(t, nx, y + 31);
-      nx += ctx.measureText(t).width + 4;
-    }
-    if (reason) {
-      var r = '（' + reason + '）', rMax = x + w - nx;
-      shrink(ctx, r, rMax, 21, 15, F.ink);
-      ctx.fillText(clip(ctx, r, rMax), nx, y + 30);
-    }
+    drawLine(ctx, val(d, s.id + i), x + 30, y + 31, w - 30, ANS, 20);
     dotted(ctx, x + 30, x + w, y + 40);
+    ctx.font = F.body(16, 700); ctx.fillStyle = C.label; ctx.fillText('理由', x + 30, y + 66);
+    drawLine(ctx, val(d, s.id + i + '_r'), x + 72, y + 67, w - 72, 22, 16);
+    dotted(ctx, x + 72, x + w, y + 75);
   }
   function sectionList(s) {
     if (s.kind === 'ranks') return s.groups;
